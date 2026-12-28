@@ -15,7 +15,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
   }
 
   Future<void> addExpense(Expense expense) async {
-    final previous = state.valueOrNull ?? [];
+    final previous = state.value ?? [];
     state = AsyncData([expense, ...previous]);
     try {
       await ref.read(expenseRepositoryProvider).addExpense(expense);
@@ -25,9 +25,10 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
   }
 
   Future<void> updateExpense(Expense updated) async {
-    final previous = state.valueOrNull ?? [];
+    final previous = state.value ?? [];
     state = AsyncData([
-      for (final e in previous) if (e.id == updated.id) updated else e,
+      for (final e in previous)
+        if (e.id == updated.id) updated else e,
     ]);
     try {
       await ref.read(expenseRepositoryProvider).updateExpense(updated);
@@ -37,7 +38,7 @@ class ExpensesNotifier extends AsyncNotifier<List<Expense>> {
   }
 
   Future<void> deleteExpense(String id) async {
-    final previous = state.valueOrNull ?? [];
+    final previous = state.value ?? [];
     state = AsyncData(previous.where((e) => e.id != id).toList());
     try {
       await ref.read(expenseRepositoryProvider).deleteExpense(id);
@@ -59,8 +60,20 @@ final expensesProvider =
   ExpensesNotifier.new,
 );
 
-// 3. Selected Category Filter Provider (null = All)
-final selectedCategoryProvider = StateProvider<ExpenseCategory?>((ref) => null);
+// 3. NotifierProvider for Selected Category Filter (null = All)
+class SelectedCategoryNotifier extends Notifier<ExpenseCategory?> {
+  @override
+  ExpenseCategory? build() => null;
+
+  void select(ExpenseCategory? category) {
+    state = category;
+  }
+}
+
+final selectedCategoryProvider =
+    NotifierProvider<SelectedCategoryNotifier, ExpenseCategory?>(
+  SelectedCategoryNotifier.new,
+);
 
 // 4. Derived Provider: Filtered Expenses List
 final filteredExpensesProvider = Provider<AsyncValue<List<Expense>>>((ref) {
